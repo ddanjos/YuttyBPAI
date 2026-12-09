@@ -4,6 +4,7 @@
 
 <hr>
 <h4>Manual usado 07-2026, disponível no repositório para análises.</h4>
+![Última atualização](https://img.shields.io/badge/%C3%BAltima%20atualiza%C3%A7%C3%A3o-09%2F12%2F2026-2ea44f?style=flat-square)
 
 <h2>Visão Geral do Sistema</h2>
 
