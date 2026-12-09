@@ -1,31 +1,30 @@
 <h1><strong>Yutty BPAI</strong></h1>
 
-<p>Utilitário para organizar, validar e ajustar arquivos de produção ambulatorial conforme o padrão do <strong>BPA Individualizado (BPA-I)</strong> (layout vigente de 351 posições de dados + CRLF, codificação Windows-1252).</p>
+<p>Utilitário para organizar, validar e ajustar arquivos de produção ambulatorial do SUS/SIA em modo puro ou <strong>híbrido (BPA-I + BPA-C)</strong>, com codificação Windows-1252 e terminação CRLF.</p>
 
 <hr>
 <h4>Manual usado 07-2026, disponível no repositório para análises.</h4>
 
 <h2>Visão Geral do Sistema</h2>
 
-<h3>1. Agrupamento por CNS / Reorganização de Folhas e Linhas</h3>
+<h3>1. Processamento Híbrido (BPA-I e BPA-C) e Reorganização de Folhas</h3>
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <strong>Agrupamento por CNS</strong>
+      <strong>BPA-I (<code>03</code>) e BPA-C (<code>02</code>)</strong>
       <ul>
-        <li>Identifica e separa registros pelo CNS do profissional.</li>
-        <li>Cada profissional é tratado de forma independente.</li>
-        <li>Mantém consistência estrutural e reordena conforme o modo configurado.</li>
+        <li>Suporta arquivos puros de BPA-I, puros de BPA-C ou híbridos com linhas <code>02</code> e <code>03</code> mescladas.</li>
+        <li>Linhas <code>03</code> continuam agrupadas pelo CNS do profissional (até 99 linhas por folha, 351 posições de dados).</li>
+        <li>Linhas <code>02</code> mantêm a ordem de chegada (sem agrupamento por ora, até 20 linhas por folha, 48 posições de dados).</li>
       </ul>
     </td>
     <td width="50%" valign="top">
-      <strong>Reorganização de Folhas e Linhas</strong>
+      <strong>Folhas, Sequências e Cabeçalho</strong>
       <ul>
-        <li>Folhas numeradas de 1 a 999 por profissional.</li>
-        <li>Até 99 linhas por folha.</li>
-        <li>Criação automática de novas folhas quando necessário.</li>
-        <li>Processamento aplicado a todos os profissionais.</li>
+        <li>Folhas (<code>FLH</code>) numeradas de 1 a 999, respeitando o limite de sequência de cada tipo (<code>[01..20]</code> no BPA-C e <code>[01..99]</code> no BPA-I).</li>
+        <li>Total de linhas (<code>cbc-lin</code>), total de folhas (<code>cbc-flh</code>) e campo de controle (<code>cbc-smt-vrf</code>) calculados sobre todas as linhas finais gravadas.</li>
+        <li>Fórmula de controle (<code>[1111..2221]</code>): <code>((soma(procedimento + quantidade) % 1111) + 1111)</code>.</li>
       </ul>
     </td>
   </tr>
@@ -33,24 +32,24 @@
 
 <hr>
 
-<h3>2. Reenumeração Estruturada / Normalização de Caracteres</h3>
+<h3>2. Normalização de Caracteres / Análise Prévia e Saída</h3>
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <strong>Reenumeração Estruturada</strong>
+      <strong>Normalização por Tipo de Linha</strong>
       <ul>
-        <li>Folhas (<code>FLH</code>) e sequências (<code>SEQ</code>) renumeradas a partir de 1 para cada profissional.</li>
-        <li>Atualização de contagens e campos de controle no cabeçalho <code>01#BPA#</code>.</li>
-        <li>Layout final padronizado em 351 posições por linha de dados + CRLF.</li>
+        <li>Remoção completa de acentos (“ação” → “acao”) e substituição de caracteres não permitidos por espaço.</li>
+        <li>Ajuste automático do tamanho da linha conforme o tipo identificado (48 posições para BPA-C e 351 posições para BPA-I).</li>
+        <li>Preservação da codificação Windows-1252 e quebra de linha <code>CRLF</code>.</li>
       </ul>
     </td>
     <td width="50%" valign="top">
-      <strong>Normalização de Caracteres</strong>
+      <strong>Análise Prévia, Logs e Saída</strong>
       <ul>
-        <li>Remoção completa de acentos (“ação” → “acao”).</li>
-        <li>Substituição de símbolos e caracteres não permitidos por espaço.</li>
-        <li>Padronização de linhas curtas ou excedentes para o tamanho fixo do layout.</li>
+        <li>Leitura prévia com detecção de cabeçalho, competência (<code>MM/AAAA</code>), contagem de linhas e verificação de tamanhos por tipo.</li>
+        <li>Geração de arquivo de saída organizado, log detalhado (<code>.organizador.log</code>) e log na interface.</li>
+        <li>Ações rápidas para abrir a pasta de saída, salvar cópia (“Salvar como…”) e gerenciar pendências.</li>
       </ul>
     </td>
   </tr>
@@ -58,23 +57,14 @@
 
 <hr>
 
-<h3>3. Análise Prévia, Logs e Saída Padronizada</h3>
+<h2>Funcionalidades Principais</h2>
+
+<h3>Preenchimento Automático de CPF e Relatório de Pendências (BPA-I)</h3>
 
 <ul>
-  <li>Leitura rápida antes do processamento com detecção de cabeçalho, competência (<code>MM/AAAA</code>), total de linhas e linhas fora de 351 posições.</li>
-  <li>Geração de arquivo de saída organizado, log detalhado (<code>.organizador.log</code>) e log na interface.</li>
-  <li>Ações rápidas para abrir a pasta de saída, salvar cópia (“Salvar como…”) e gerenciar pendências.</li>
-</ul>
-
-<hr>
-
-<h2>Novas Funcionalidades</h2>
-
-<h3>Preenchimento Automático de CPF e Relatório de Pendências</h3>
-
-<ul>
+  <li>Aplica-se exclusivamente às linhas de <strong>BPA-I (<code>03</code>)</strong>, sem alterar registros consolidados de BPA-C (<code>02</code>).</li>
   <li>Consulta no banco Oracle quais procedimentos exigem CPF na competência informada no cabeçalho.</li>
-  <li>Busca o CPF do paciente pelo <strong>CNS</strong> (com opção de limpar o CNS ao preencher o CPF, mantendo apenas um identificador conforme o manual do BPA-I).</li>
+  <li>Busca o CPF do paciente pelo <strong>CNS</strong> (com opção de limpar o CNS ao preencher o CPF, mantendo apenas um documento identificador).</li>
   <li><strong>Fallback cadastral:</strong> quando não há CNS nem CPF em procedimento que exige CPF, busca por nome normalizado, data de nascimento, CEP e/ou telefone.</li>
   <li>Gera automaticamente o arquivo <code>.pendencias-cpf.csv</code> com casos não resolvidos, múltiplos CPFs, CPF inválido, sem documento ou CNS inválido.</li>
 </ul>
@@ -90,9 +80,9 @@
 <h3>Localizar e Excluir Registros de Paciente</h3>
 
 <ul>
-  <li>Permite pesquisar pacientes no arquivo por <strong>Nome</strong>, <strong>CPF</strong> ou <strong>CNS</strong>.</li>
-  <li>Remove todas as linhas correspondentes ao paciente selecionado mediante confirmação.</li>
-  <li>Renumera automaticamente <code>FLH</code> e <code>SEQ</code> e atualiza linhas, folhas e campo de controle no cabeçalho.</li>
+  <li>Pesquisa pacientes (linhas <code>03</code>) no arquivo por <strong>Nome</strong>, <strong>CPF</strong> ou <strong>CNS</strong>.</li>
+  <li>Remove todas as linhas correspondentes ao paciente selecionado mediante confirmação, mantendo linhas <code>02</code> intactas em arquivos híbridos.</li>
+  <li>Renumera automaticamente <code>FLH</code> e <code>SEQ</code> dos profissionais afetados e recalcula linhas, folhas e campo de controle no cabeçalho.</li>
 </ul>
 
 <hr>
@@ -107,7 +97,7 @@
       <ul>
         <li><code>YUTTY_BPAI_MASTERS</code></li>
       </ul>
-      <p>Se a variável não estiver definida ou estiver vazia, o sistema exibe o aviso na tela inicial e encerra a execução.</p>
+      <p>Se a variável não estiver definida ou estiver vazia, o sistema exibe o aviso na tela inicial e encerra a execução (salvo em modo de desenvolvimento).</p>
     </td>
     <td width="50%" valign="top">
       <strong>Pastas e <code>config.json</code></strong>
