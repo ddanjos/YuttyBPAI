@@ -4,8 +4,9 @@
 
 <hr>
 <h4>Manual usado 07-2026, disponível no repositório para análises.</h4>
-![Última atualização](https://img.shields.io/badge/%C3%BAltima%20atualiza%C3%A7%C3%A3o-09%2F12%2F2026-2ea44f?style=flat-square)
-
+<p>
+  <img src="https://img.shields.io/badge/%C3%BAltima%20atualiza%C3%A7%C3%A3o-09%2F12%2F2026-2ea44f?style=for-the-badge" alt="Última atualização: 09/12/2026" />
+</p>
 <h2>Visão Geral do Sistema</h2>
 
 <h3>1. Processamento Híbrido (BPA-I e BPA-C) e Reorganização de Folhas</h3>
